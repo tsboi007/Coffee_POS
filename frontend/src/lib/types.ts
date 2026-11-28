@@ -11,8 +11,11 @@ export interface SessionUser {
   counter: string | null;
 }
 
+/**
+ * Non-secret user info kept in localStorage for the UI only.
+ * The JWT lives in an httpOnly cookie set by the API and is never readable from JS.
+ */
 export interface Session {
-  accessToken: string;
   user: SessionUser;
 }
 

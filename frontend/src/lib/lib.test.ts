@@ -16,7 +16,6 @@ import { clearSession, getSession, homeFor, saveSession } from './session';
 import type { Session } from './types';
 
 const session: Session = {
-  accessToken: 'tok-123',
   user: { sub: 2, username: 'thungan1', fullName: 'Lan', role: 'CASHIER', counter: 'Quầy 1' },
 };
 
@@ -55,6 +54,12 @@ describe('session', () => {
     expect(getSession()).toBeNull();
   });
 
+  it('xoá JWT do bản cũ lưu trong localStorage (token giờ nằm trong cookie httpOnly)', () => {
+    window.localStorage.setItem('coffeepos.session', JSON.stringify({ ...session, accessToken: 'old-jwt' }));
+    expect(getSession()).toEqual(session);
+    expect(window.localStorage.getItem('coffeepos.session')).not.toContain('old-jwt');
+  });
+
   it('dữ liệu hỏng trong localStorage → coi như chưa đăng nhập', () => {
     window.localStorage.setItem('coffeepos.session', '{hỏng');
     expect(getSession()).toBeNull();
@@ -68,19 +73,19 @@ describe('session', () => {
 });
 
 describe('api client', () => {
-  it('gửi Bearer token và JSON body', async () => {
+  it('gửi JSON body kèm cookie cùng origin, không tự gắn Bearer token', async () => {
     saveSession(session);
     const fetch = mockFetch({ 'POST /api/orders': [201, { code: 'CP-000001' }] });
     await expect(api('/orders', { method: 'POST', body: { a: 1 } })).resolves.toEqual({ code: 'CP-000001' });
     const [, init] = fetch.mock.calls[0];
-    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok-123');
+    expect(init?.credentials).toBe('same-origin');
+    expect((init?.headers as Record<string, string>).Authorization).toBeUndefined();
     expect(init?.body).toBe('{"a":1}');
   });
 
-  it('không gửi Authorization khi chưa đăng nhập', async () => {
-    const fetch = mockFetch({ 'GET /api/health': [200, { status: 'ok' }] });
-    await api('/health');
-    expect((fetch.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBeUndefined();
+  it('204 không có body → trả null', async () => {
+    mockFetch({ 'POST /api/auth/logout': [204, null] });
+    await expect(api('/auth/logout', { method: 'POST' })).resolves.toBeNull();
   });
 
   it('401 → xóa phiên và chuyển về /login', async () => {

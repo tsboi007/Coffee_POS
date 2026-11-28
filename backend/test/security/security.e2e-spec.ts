@@ -1,4 +1,5 @@
 /** Security testing cấp ứng dụng. Kiểm tra dependency bằng `npm audit` trong CI. */
+import request from 'supertest';
 import { bearer, createTestContext, PASSWORD, TestContext } from '../helpers';
 
 describe('Security', () => {
@@ -71,8 +72,65 @@ describe('Security', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/at .*\.ts:\d+|node_modules/);
   });
 
-  // Lỗ hổng đã biết - ghi lại để theo dõi trong TEST_CHECKLIST.md, chưa sửa trong phạm vi bài này
-  it.todo('GAP: chưa giới hạn số lần đăng nhập sai (brute-force) - cần @nestjs/throttler');
-  it.todo('GAP: chưa có security headers (helmet: CSP, X-Frame-Options, HSTS)');
-  it.todo('GAP: JWT_SECRET có giá trị mặc định khi thiếu biến môi trường - nên bắt buộc khi production');
+  it('security headers (helmet): nosniff, chống clickjacking, CSP, HSTS, ẩn X-Powered-By', async () => {
+    const res = await t.http().get('/api/health').expect(200);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res.headers['content-security-policy']).toMatch(/default-src 'self'/);
+    expect(res.headers['content-security-policy']).toMatch(/frame-ancestors 'self'/);
+    expect(res.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('đăng nhập đặt JWT vào cookie httpOnly + SameSite=Strict, chỉ gửi cho /api', async () => {
+    const res = await t.http().post('/api/auth/login').send({ username: 'admin', password: PASSWORD }).expect(200);
+    const cookie = ([] as string[]).concat(res.headers['set-cookie'] ?? []).find((c) => c.startsWith('coffeepos_token='));
+    expect(cookie).toBeDefined();
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Strict/i);
+    expect(cookie).toMatch(/Path=\/api(;|$)/);
+  });
+
+  it('cookie phiên dùng được thay Bearer; đăng xuất xoá cookie', async () => {
+    const agent = request.agent(t.app.getHttpServer());
+    await agent.post('/api/auth/login').send({ username: 'thungan1', password: PASSWORD }).expect(200);
+    const me = await agent.get('/api/auth/me').expect(200);
+    expect(me.body.username).toBe('thungan1');
+    const out = await agent.post('/api/auth/logout').expect(204);
+    expect(String(out.headers['set-cookie'])).toMatch(/coffeepos_token=;.*Expires=Thu, 01 Jan 1970/);
+    await agent.get('/api/auth/me').expect(401);
+  });
+
+  it('cookie giả mạo → 401', async () => {
+    await t.http().get('/api/auth/me').set('Cookie', 'coffeepos_token=khong-hop-le').expect(401);
+  });
+});
+
+describe('Security - chống dò mật khẩu (rate limit đăng nhập)', () => {
+  let t: TestContext;
+  const saved = process.env.LOGIN_RATE_LIMIT;
+  beforeAll(async () => {
+    process.env.LOGIN_RATE_LIMIT = '3';
+    t = await createTestContext(); // context tự đăng nhập 1 lần cho mỗi user
+  });
+  afterAll(async () => {
+    process.env.LOGIN_RATE_LIMIT = saved;
+    await t.app.close();
+  });
+
+  it('quá 3 lần/phút cho cùng một tài khoản → 429, kể cả khi đúng mật khẩu', async () => {
+    const attempt = (password: string) => t.http().post('/api/auth/login').send({ username: 'thungan1', password });
+    await attempt('sai-1').expect(401); // lần 2 (lần 1 là lúc dựng context)
+    await attempt('sai-2').expect(401); // lần 3
+    const blocked = await attempt('sai-3').expect(429);
+    expect(blocked.headers['retry-after']).toBeDefined();
+    await attempt(PASSWORD).expect(429);
+  });
+
+  it('đếm theo tên đăng nhập (không phân biệt hoa thường), tài khoản khác không bị ảnh hưởng', async () => {
+    await t.http().post('/api/auth/login').send({ username: 'THUNGAN1', password: PASSWORD }).expect(429);
+    await t.http().post('/api/auth/login').send({ username: 'admin', password: PASSWORD }).expect(200);
+  });
+
 });

@@ -7,7 +7,7 @@ export function mockFetch(routes: Record<string, [number, unknown]>) {
     const hit = routes[key];
     if (!hit) throw new Error(`Không có mock cho ${key}`);
     const [status, body] = hit;
-    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    return new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   });
   vi.stubGlobal('fetch', fn);
   return fn;

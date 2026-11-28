@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AUTH_TTL_SECONDS } from './auth/auth-cookie';
 import { AuthGuard } from './auth/auth.guard';
+import { jwtSecret } from './auth/jwt-secret';
+import { LOGIN_RATE_TTL_MS, loginRateLimit } from './auth/login-throttler.guard';
 import { AuthModule } from './auth/auth.module';
 import { RolesGuard } from './auth/roles.guard';
 import { HealthController } from './health/health.controller';
@@ -12,10 +16,14 @@ import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
-    JwtModule.register({
+    JwtModule.registerAsync({
       global: true,
-      secret: process.env.JWT_SECRET ?? 'dev-secret-change-me',
-      signOptions: { expiresIn: '12h' },
+      // Factory runs at bootstrap: production refuses to start without a strong secret.
+      useFactory: () => ({ secret: jwtSecret(), signOptions: { expiresIn: AUTH_TTL_SECONDS } }),
+    }),
+    ThrottlerModule.forRootAsync({
+      // Only applied where LoginThrottlerGuard is used (POST /auth/login).
+      useFactory: () => [{ ttl: LOGIN_RATE_TTL_MS, limit: loginRateLimit() }],
     }),
     PrismaModule,
     AuthModule,

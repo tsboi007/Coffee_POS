@@ -1,4 +1,4 @@
-import { clearSession, getSession } from './session';
+import { clearSession } from './session';
 
 export class ApiError extends Error {
   constructor(
@@ -16,14 +16,11 @@ interface Options extends Omit<RequestInit, 'body'> {
 }
 
 export async function api<T>(path: string, { body, noRedirect, headers, ...init }: Options = {}): Promise<T> {
-  const session = getSession();
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      ...headers,
-    },
+    // Auth travels in the httpOnly cookie (same origin; Next rewrites /api/* to the backend).
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
   });

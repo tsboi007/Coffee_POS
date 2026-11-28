@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui';
+import { api } from '@/lib/api';
 import { clearSession, getSession } from '@/lib/session';
 import type { Role, SessionUser } from '@/lib/types';
 
@@ -25,6 +26,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!s) router.replace('/login');
     else setUser(s.user);
   }, [router]);
+
+  async function logout() {
+    // Clear the httpOnly cookie server-side; leave locally even if the request fails.
+    await api('/auth/logout', { method: 'POST', noRedirect: true }).catch(() => undefined);
+    clearSession();
+    router.replace('/login');
+  }
 
   if (!user) return null;
 
@@ -49,7 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               {ROLE_LABEL[user.role]}: <b>{user.fullName}</b>
               {user.counter && <span className="text-muted"> · {user.counter}</span>}
             </span>
-            <Button onClick={() => { clearSession(); router.replace('/login'); }}>Đăng xuất</Button>
+            <Button onClick={logout}>Đăng xuất</Button>
           </div>
         </div>
       </header>

@@ -14,7 +14,8 @@ services:
       - "4100:4000"
     environment:
       CORS_ORIGIN: http://localhost:3100
-      JWT_SECRET: e2e-only-secret
+      JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef
+      LOGIN_RATE_LIMIT: "1000" # many UI logins per user during E2E
       PARTNER_API_KEY: e2e-partner-key
       SEED_ON_START: "true"
 

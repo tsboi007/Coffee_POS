@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { setupSwagger } from './swagger';
 
@@ -13,6 +14,9 @@ async function bootstrap() {
 }
 
 export function configureApp(app: import('@nestjs/common').INestApplication) {
+  // Security headers (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy...).
+  // Swagger UI loads its own bundled assets from 'self', so the default CSP works.
+  app.use(helmet());
   app.setGlobalPrefix('api');
   app.enableCors({ origin: process.env.CORS_ORIGIN?.split(',') ?? true });
   app.useGlobalPipes(

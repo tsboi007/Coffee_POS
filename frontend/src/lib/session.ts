@@ -6,7 +6,15 @@ export function getSession(): Session | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Session) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Session & { accessToken?: unknown };
+    if (parsed.accessToken !== undefined) {
+      // Purge JWTs stored by older versions; auth now uses an httpOnly cookie.
+      const cleaned: Session = { user: parsed.user };
+      window.localStorage.setItem(KEY, JSON.stringify(cleaned));
+      return cleaned;
+    }
+    return parsed;
   } catch {
     return null;
   }

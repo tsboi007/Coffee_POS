@@ -30,6 +30,8 @@ describe('Màn đăng nhập', () => {
 
     expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toEqual({ username: 'phache', password: 'phache123' });
     expect(getSession()?.user.role).toBe('BARISTA');
+    // The JWT stays in the httpOnly cookie; it must never reach localStorage.
+    expect(window.localStorage.getItem('coffeepos.session')).not.toContain('tok');
     expect(routerMock.replace).toHaveBeenCalledWith('/bar');
   });
 

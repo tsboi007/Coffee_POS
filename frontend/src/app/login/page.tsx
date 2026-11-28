@@ -20,13 +20,14 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const session = await api<Session>('/auth/login', {
+      // The API sets the httpOnly auth cookie; only the user profile is kept client-side.
+      const { user } = await api<Session>('/auth/login', {
         method: 'POST',
         body: { username, password },
         noRedirect: true,
       });
-      saveSession(session);
-      router.replace(homeFor(session.user.role));
+      saveSession({ user });
+      router.replace(homeFor(user.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không đăng nhập được');
     } finally {
