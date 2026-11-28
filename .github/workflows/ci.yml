@@ -1,0 +1,176 @@
+# CI kiểm thử tự động cho CoffeePOS - chạy khi mở/cập nhật Pull Request.
+# Không có bước deploy. Mọi test dùng DB tạm (service container / tmpfs), không chạm production.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  static:
+    name: 1 · Static analysis (ESLint + TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Backend - cài đặt
+        working-directory: backend
+        run: npm ci && npx prisma generate
+      - name: Backend - lint
+        working-directory: backend
+        run: npm run lint -- --max-warnings 0
+      - name: Backend - typecheck
+        working-directory: backend
+        run: npm run typecheck
+      - name: Frontend - cài đặt
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend - lint
+        working-directory: frontend
+        run: npm run lint -- --max-warnings 0
+      - name: Frontend - typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+  backend-tests:
+    name: 2·4·5·7·8·9·12·14 · Backend unit + integration + coverage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: coffeepos
+          POSTGRES_PASSWORD: coffeepos
+          POSTGRES_DB: coffeepos_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U coffeepos -d coffeepos_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://coffeepos:coffeepos@localhost:5432/coffeepos_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - working-directory: backend
+        run: npm ci && npx prisma generate
+      - name: Test + coverage (ngưỡng trong jest.config.js)
+        working-directory: backend
+        run: npm run test:cov
+      - name: Tóm tắt coverage
+        if: always()
+        run: |
+          echo "### Backend coverage" >> $GITHUB_STEP_SUMMARY
+          node -e "const s=require('./reports/coverage/backend/coverage-summary.json').total;for(const k of ['statements','branches','functions','lines'])console.log('- '+k+': '+s[k].pct+'%')" >> $GITHUB_STEP_SUMMARY || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            reports/coverage/backend
+            reports/backend-tests.json
+
+  frontend-tests:
+    name: 2·3·14 · Frontend unit + component + coverage + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      - name: Test + coverage (ngưỡng trong vitest.config.mts)
+        working-directory: frontend
+        run: npm run test:cov
+      - name: Build production
+        working-directory: frontend
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-reports
+          path: |
+            reports/coverage/frontend
+            reports/frontend-tests.json
+
+  security:
+    name: 9 · Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Chặn merge khi có lỗ hổng critical. Mức high hiện còn 2 mục cần nâng major
+      # (Prisma 7, Next 16) - đang theo dõi trong TEST_CHECKLIST.md, chỉ cảnh báo.
+      - name: npm audit (production deps, chặn critical)
+        run: |
+          (cd backend && npm audit --omit=dev --audit-level=critical)
+          (cd frontend && npm audit --omit=dev --audit-level=critical)
+      - name: npm audit (production deps, mức high - cảnh báo)
+        continue-on-error: true
+        run: |
+          (cd backend && npm audit --omit=dev --audit-level=high) || echo "::warning::Backend có lỗ hổng mức high (xem log)"
+          (cd frontend && npm audit --omit=dev --audit-level=high) || echo "::warning::Frontend có lỗ hổng mức high (xem log)"
+
+  e2e:
+    name: 6·11·13 · Smoke + E2E + Accessibility
+    runs-on: ubuntu-latest
+    needs: [static, backend-tests, frontend-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Dựng hệ thống E2E (DB tmpfs)
+        run: docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+      - name: Smoke test
+        run: node scripts/smoke.mjs
+      - name: Cài Playwright
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: E2E + axe
+        working-directory: e2e
+        env:
+          CI: 'true'
+        run: npx playwright test
+      - name: Log container khi lỗi
+        if: failure()
+        run: docker compose -p coffeepos-e2e logs --tail 200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-reports
+          path: |
+            reports/e2e
+            reports/e2e-tests.json
+            reports/smoke.json
+      - name: Dọn hệ thống E2E
+        if: always()
+        run: docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v

@@ -1,0 +1,372 @@
+<title>Use case CoffeePOS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: một cột tài liệu kỹ thuật, sơ đồ UML rộng có thanh cuộn riêng, chú giải + bảng bên dưới */
+:root {
+  --bg: #F5F6F4;
+  --surface: #FFFFFF;
+  --ink: #1C211E;
+  --muted: #5B645E;
+  --line: #3B423E;
+  --rule: #D5DAD6;
+  --accent: #0F6B63;
+  --accent-soft: #DCEFEC;
+  --bug: #B42318;
+  --change: #A15C07;
+  --ask: #3B4FB8;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121614; --surface: #1A1F1C; --ink: #E5EAE6; --muted: #9AA59E; --line: #B9C2BC;
+    --rule: #2E3531; --accent: #4FC2B5; --accent-soft: #173A36; --bug: #F0776B; --change: #E9A84B; --ask: #9AA8F5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121614; --surface: #1A1F1C; --ink: #E5EAE6; --muted: #9AA59E; --line: #B9C2BC;
+  --rule: #2E3531; --accent: #4FC2B5; --accent-soft: #173A36; --bug: #F0776B; --change: #E9A84B; --ask: #9AA8F5;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 56px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+header { display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 20px; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; }
+.lede { color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: .9em; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.diagram { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+.diagram svg { display: block; min-width: 980px; width: 100%; height: auto; }
+
+/* SVG styling */
+.sys { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.sys-title { fill: var(--ink); font: 700 17px var(--font-body); }
+.actor path, .actor circle { fill: none; stroke: var(--ink); stroke-width: 2; }
+.actor-label { fill: var(--ink); font: 600 14px var(--font-body); text-anchor: middle; }
+.ext-box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.stereo { fill: var(--muted); font: 400 11px var(--font-mono); text-anchor: middle; }
+.uc { fill: var(--surface); stroke: var(--line); stroke-width: 1.6; }
+.uc.main { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.4; }
+.uc-name { fill: var(--ink); font: 600 13.5px var(--font-body); text-anchor: middle; }
+.uc-sub { fill: var(--muted); font: 400 11px var(--font-mono); text-anchor: middle; }
+.assoc { stroke: var(--line); stroke-width: 1.5; fill: none; }
+.dep { stroke: var(--line); stroke-width: 1.3; stroke-dasharray: 6 4; fill: none; marker-end: url(#open-arrow); }
+.dep.bug { stroke: var(--bug); }
+.dep-label { fill: var(--muted); font: 400 11px var(--font-mono); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.arrowhead { fill: none; stroke: var(--line); stroke-width: 1.3; }
+.gen { stroke: var(--line); stroke-width: 1.5; fill: none; marker-end: url(#gen-arrow); }
+.gen-head { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.badge circle { stroke: none; }
+.badge text { fill: var(--surface); font: 700 10.5px var(--font-mono); text-anchor: middle; dominant-baseline: central; }
+.b-bug circle { fill: var(--bug); }
+.b-change circle { fill: var(--change); }
+.b-ask circle { fill: var(--ask); }
+
+/* Chú giải */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.note { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.note > div { min-width: 0; }
+.pill { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--surface); font: 700 11px var(--font-mono); }
+.pill.bug { background: var(--bug); } .pill.change { background: var(--change); } .pill.ask { background: var(--ask); }
+.note strong { display: block; font-size: 14px; }
+.note span { color: var(--muted); font-size: 13.5px; }
+
+/* Bảng */
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.id { font-family: var(--font-mono); color: var(--accent); font-weight: 600; white-space: nowrap; }
+.tag { display: inline-block; font: 600 11px var(--font-mono); padding: 1px 7px; border-radius: 4px; margin-right: 4px; }
+.tag.bug { color: var(--bug); border: 1px solid var(--bug); }
+.tag.change { color: var(--change); border: 1px solid var(--change); }
+.tag.ask { color: var(--ask); border: 1px solid var(--ask); }
+.small { font-size: 13px; color: var(--muted); }
+@media (max-width: 600px) { h1 { font-size: 24px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Bài tập 1 · Buổi 7-8 · Kiểm thử và CI/CD</span>
+    <h1>Sơ đồ use case CoffeePOS</h1>
+    <p class="lede">Phạm vi: màn bán hàng <code>checkout.html</code> và API tạo đơn <code>POST /api/orders</code>. Sơ đồ 1 mô tả nghiệp vụ bán hàng; sơ đồ 2 trả lời hai câu hỏi của chủ quán bằng quy trình kiểm thử và CI/CD.</p>
+  </header>
+
+  <!-- ============ SƠ ĐỒ 1 ============ -->
+  <section>
+    <h2>1. Nghiệp vụ bán hàng</h2>
+    <div class="diagram">
+      <svg viewBox="-120 0 1300 880" role="img" aria-labelledby="d1-title">
+        <title id="d1-title">Sơ đồ use case bán hàng CoffeePOS: Nhân viên (tổng quát của Thu ngân, Pha chế, Chủ quán) và GrabFood/ShopeeFood</title>
+        <defs>
+          <marker id="gen-arrow" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" orient="auto" markerUnits="userSpaceOnUse">
+            <path class="gen-head" d="M1 1 L15 8 L1 15 Z"/>
+          </marker>
+          <marker id="open-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+            <path class="arrowhead" d="M1 1 L11 6 L1 11"/>
+          </marker>
+        </defs>
+
+        <!-- Ranh giới hệ thống -->
+        <rect class="sys" x="250" y="30" width="700" height="810" rx="6"/>
+        <text class="sys-title" x="272" y="60">CoffeePOS — Bán hàng</text>
+
+        <!-- Đường liên kết tác nhân -->
+        <line class="assoc" x1="140" y1="228" x2="318" y2="122"/>
+        <line class="assoc" x1="140" y1="236" x2="318" y2="240"/>
+        <line class="assoc" x1="140" y1="244" x2="318" y2="356"/>
+        <line class="assoc" x1="140" y1="478" x2="318" y2="480"/>
+        <line class="assoc" x1="140" y1="630" x2="318" y2="592"/>
+        <line class="assoc" x1="140" y1="640" x2="318" y2="678"/>
+        <line class="assoc" x1="1000" y1="600" x2="886" y2="600"/>
+
+        <!-- include / extend -->
+        <line class="dep" x1="420" y1="208" x2="420" y2="152"/>
+        <text class="dep-label" x="420" y="184">«include»</text>
+
+        <line class="dep" x1="420" y1="328" x2="420" y2="272"/>
+        <text class="dep-label" x="420" y="304">«extend»</text>
+
+        <line class="dep" x1="520" y1="226" x2="662" y2="150"/>
+        <text class="dep-label" x="591" y="192">«include»</text>
+
+        <line class="dep" x1="526" y1="244" x2="652" y2="250"/>
+        <text class="dep-label" x="590" y="251">«include»</text>
+
+        <line class="dep bug" x1="504" y1="260" x2="690" y2="396"/>
+        <text class="dep-label" x="597" y="332">«include»</text>
+
+        <line class="dep" x1="524" y1="474" x2="660" y2="432"/>
+        <text class="dep-label" x="592" y="457">«include»</text>
+
+        <line class="dep" x1="514" y1="578" x2="690" y2="446"/>
+        <text class="dep-label" x="602" y="516">«include»</text>
+
+        <line class="dep" x1="508" y1="666" x2="722" y2="450"/>
+        <text class="dep-label" x="608" y="568">«include»</text>
+
+        <!-- Use case cột trái -->
+        <ellipse class="uc" cx="420" cy="120" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="125">Chọn món, size, số lượng</text>
+
+        <ellipse class="uc main" cx="420" cy="240" rx="108" ry="32"/>
+        <text class="uc-name" x="420" y="236">Thanh toán / Tạo đơn</text>
+        <text class="uc-sub" x="420" y="254">POST /api/orders</text>
+
+        <ellipse class="uc" cx="420" cy="360" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="356">In hóa đơn CP-…</text>
+        <text class="uc-sub" x="420" y="373">receipt.html</text>
+
+        <ellipse class="uc" cx="420" cy="480" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="485">Xem đơn tại quầy pha</text>
+
+        <ellipse class="uc" cx="420" cy="590" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="586">Sửa giá món</text>
+        <text class="uc-sub" x="420" y="603">chỉ admin</text>
+
+        <ellipse class="uc" cx="420" cy="680" rx="105" ry="28"/>
+        <text class="uc-name" x="420" y="676">Thêm món mới</text>
+        <text class="uc-sub" x="420" y="692">chỉ admin</text>
+
+        <!-- Use case cột phải -->
+        <ellipse class="uc" cx="770" cy="130" rx="115" ry="32"/>
+        <text class="uc-name" x="770" y="126">Tính tổng tiền ở server</text>
+        <text class="uc-sub" x="770" y="144">giá lấy từ bảng products</text>
+
+        <ellipse class="uc" cx="770" cy="250" rx="115" ry="32"/>
+        <text class="uc-name" x="770" y="246">Kiểm tra hợp lệ đơn</text>
+        <text class="uc-sub" x="770" y="264">≥ 1 món · 1–50 ly/món</text>
+
+        <ellipse class="uc" cx="770" cy="420" rx="115" ry="32"/>
+        <text class="uc-name" x="770" y="416">Xác thực đăng nhập</text>
+        <text class="uc-sub" x="770" y="434">authorize()</text>
+
+        <ellipse class="uc" cx="770" cy="600" rx="115" ry="32"/>
+        <text class="uc-name" x="770" y="596">Nhận đơn app giao hàng</text>
+        <text class="uc-sub" x="770" y="614">GrabFood · ShopeeFood</text>
+
+        <!-- Đánh dấu lỗi / thay đổi -->
+        <g class="badge b-bug"><circle cx="866" cy="100" r="12"/><text x="866" y="100">B3</text></g>
+        <g class="badge b-change"><circle cx="896" cy="104" r="12"/><text x="896" y="104">Δ</text></g>
+        <g class="badge b-bug"><circle cx="866" cy="220" r="12"/><text x="866" y="220">B2</text></g>
+        <g class="badge b-bug"><circle cx="866" cy="390" r="12"/><text x="866" y="390">B1</text></g>
+
+        <!-- Tác nhân -->
+        <g class="actor" transform="translate(110 240)">
+          <circle cx="0" cy="-40" r="12"/>
+          <path d="M0 -28 V8 M-20 -14 H20 M0 8 L-15 34 M0 8 L15 34"/>
+        </g>
+        <text class="actor-label" x="110" y="296">Thu ngân</text>
+
+        <g class="actor" transform="translate(110 480)">
+          <circle cx="0" cy="-40" r="12"/>
+          <path d="M0 -28 V8 M-20 -14 H20 M0 8 L-15 34 M0 8 L15 34"/>
+        </g>
+        <text class="actor-label" x="110" y="536">Pha chế</text>
+
+        <g class="actor" transform="translate(110 635)">
+          <circle cx="0" cy="-40" r="12"/>
+          <path d="M0 -28 V8 M-20 -14 H20 M0 8 L-15 34 M0 8 L15 34"/>
+        </g>
+        <text class="actor-label" x="110" y="691">Chủ quán (admin)</text>
+
+        <!-- Nhân viên: tác nhân tổng quát, 3 vai kế thừa -->
+        <line class="gen" x1="94" y1="276" x2="-34" y2="752"/>
+        <line class="gen" x1="94" y1="516" x2="-26" y2="752"/>
+        <line class="gen" x1="90" y1="645" x2="-16" y2="754"/>
+
+        <line class="assoc" x1="-18" y1="800" x2="316" y2="800"/>
+        <ellipse class="uc" cx="420" cy="800" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="796">Đăng nhập</text>
+        <text class="uc-sub" x="420" y="813">nhận phiên làm việc</text>
+
+        <g class="actor" transform="translate(-40 800)">
+          <circle cx="0" cy="-40" r="12"/>
+          <path d="M0 -28 V8 M-20 -14 H20 M0 8 L-15 34 M0 8 L15 34"/>
+        </g>
+        <text class="actor-label" x="-40" y="856">Nhân viên</text>
+
+        <rect class="ext-box" x="1000" y="568" width="160" height="64" rx="4"/>
+        <text class="stereo" x="1080" y="592">«system»</text>
+        <text class="actor-label" x="1080" y="614">GrabFood / ShopeeFood</text>
+      </svg>
+    </div>
+
+    <p class="small">Mũi tên tam giác rỗng là quan hệ tổng quát hóa: Thu ngân, Pha chế và Chủ quán đều là Nhân viên, nên kế thừa use case Đăng nhập.</p>
+    <div class="legend">
+      <div class="note"><span class="pill bug">B1</span><div><strong>Thiếu authorize()</strong><span><code>POST /api/orders</code> không gọi xác thực, nên ai cũng tạo được đơn. Đường «include» tô đỏ là quan hệ mà code hiện bỏ qua.</span></div></div>
+      <div class="note"><span class="pill bug">B2</span><div><strong>qty âm vẫn trả 201</strong><span>Chưa chặn số lượng ngoài khoảng 1–50. Integration test buổi 6 đã bắt được.</span></div></div>
+      <div class="note"><span class="pill bug">B3</span><div><strong>Tin giá từ trình duyệt</strong><span>Server cộng tổng bằng <code>price</code> client gửi lên thay vì đọc từ bảng products.</span></div></div>
+      <div class="note"><span class="pill change">Δ</span><div><strong>Thay đổi giữa chừng</strong><span>Size L cộng 6.000đ vào giá. Test tính tiền cũ phải fail đúng chỗ cần sửa.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============ SƠ ĐỒ 2 ============ -->
+  <section>
+    <h2>2. Kiểm thử và CI/CD</h2>
+    <p class="lede">Trả lời hai câu chủ quán hỏi: <q>Sửa giá xong làm sao biết không tính sai?</q> (Q1) và <q>Có cách nào chặn code lỗi trước khi lên máy bán hàng không?</q> (Q2).</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1180 470" role="img" aria-labelledby="d2-title">
+        <title id="d2-title">Sơ đồ use case kiểm thử và CI/CD: Lập trình viên, GitHub Actions và Vercel</title>
+        <defs>
+          <marker id="open-arrow-2" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+            <path class="arrowhead" d="M1 1 L11 6 L1 11"/>
+          </marker>
+        </defs>
+
+        <rect class="sys" x="250" y="30" width="700" height="420" rx="6"/>
+        <text class="sys-title" x="272" y="60">Quy trình kiểm thử &amp; CI/CD</text>
+
+        <!-- Liên kết tác nhân -->
+        <line class="assoc" x1="140" y1="248" x2="318" y2="134"/>
+        <line class="assoc" x1="140" y1="256" x2="318" y2="260"/>
+        <line class="assoc" x1="140" y1="264" x2="318" y2="376"/>
+        <line class="assoc" x1="1000" y1="130" x2="891" y2="130"/>
+        <line class="assoc" x1="1000" y1="312" x2="886" y2="264"/>
+        <line class="assoc" x1="1000" y1="328" x2="886" y2="376"/>
+
+        <!-- include -->
+        <line class="dep" style="marker-end:url(#open-arrow-2)" x1="526" y1="130" x2="664" y2="130"/>
+        <text class="dep-label" x="595" y="134">«include»</text>
+
+        <line class="dep" style="marker-end:url(#open-arrow-2)" x1="690" y1="152" x2="512" y2="244"/>
+        <text class="dep-label" x="601" y="202">«include»</text>
+
+        <line class="dep" style="marker-end:url(#open-arrow-2)" x1="706" y1="156" x2="502" y2="362"/>
+        <text class="dep-label" x="604" y="262">«include»</text>
+
+        <line class="dep" style="marker-end:url(#open-arrow-2)" x1="780" y1="228" x2="780" y2="164"/>
+        <text class="dep-label" x="780" y="200">«include»</text>
+
+        <line class="dep" style="marker-end:url(#open-arrow-2)" x1="780" y1="292" x2="780" y2="346"/>
+        <text class="dep-label" x="780" y="323">«include»</text>
+
+        <!-- Use case -->
+        <ellipse class="uc" cx="420" cy="130" rx="105" ry="30"/>
+        <text class="uc-name" x="420" y="135">Mở Pull Request</text>
+
+        <ellipse class="uc main" cx="420" cy="260" rx="108" ry="32"/>
+        <text class="uc-name" x="420" y="256">Unit test tính tiền</text>
+        <text class="uc-sub" x="420" y="274">giá × số lượng + size</text>
+
+        <ellipse class="uc" cx="420" cy="380" rx="108" ry="32"/>
+        <text class="uc-name" x="420" y="376">Integration test</text>
+        <text class="uc-sub" x="420" y="394">POST /api/orders</text>
+
+        <ellipse class="uc main" cx="780" cy="130" rx="112" ry="32"/>
+        <text class="uc-name" x="780" y="126">Chạy CI, chặn merge khi đỏ</text>
+        <text class="uc-sub" x="780" y="144">lint · test · build</text>
+
+        <ellipse class="uc" cx="780" cy="260" rx="108" ry="32"/>
+        <text class="uc-name" x="780" y="256">Deploy lên Vercel</text>
+        <text class="uc-sub" x="780" y="274">api/index.js</text>
+
+        <ellipse class="uc" cx="780" cy="378" rx="108" ry="32"/>
+        <text class="uc-name" x="780" y="374">Smoke test sau deploy</text>
+        <text class="uc-sub" x="780" y="392">GET /api/health</text>
+
+        <!-- Badges -->
+        <g class="badge b-ask"><circle cx="506" cy="232" r="12"/><text x="506" y="232">Q1</text></g>
+        <g class="badge b-change"><circle cx="534" cy="244" r="12"/><text x="534" y="244">Δ</text></g>
+        <g class="badge b-bug"><circle cx="512" cy="350" r="12"/><text x="512" y="350">B</text></g>
+        <g class="badge b-ask"><circle cx="872" cy="100" r="12"/><text x="872" y="100">Q2</text></g>
+
+        <!-- Tác nhân -->
+        <g class="actor" transform="translate(110 260)">
+          <circle cx="0" cy="-40" r="12"/>
+          <path d="M0 -28 V8 M-20 -14 H20 M0 8 L-15 34 M0 8 L15 34"/>
+        </g>
+        <text class="actor-label" x="110" y="316">Lập trình viên</text>
+
+        <rect class="ext-box" x="1000" y="98" width="160" height="64" rx="4"/>
+        <text class="stereo" x="1080" y="122">«system»</text>
+        <text class="actor-label" x="1080" y="144">GitHub Actions</text>
+
+        <rect class="ext-box" x="1000" y="288" width="160" height="64" rx="4"/>
+        <text class="stereo" x="1080" y="312">«system»</text>
+        <text class="actor-label" x="1080" y="334">Vercel</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <div class="note"><span class="pill ask">Q1</span><div><strong>Sửa giá xong có tính sai không?</strong><span>Unit test cho hàm tính tổng: giá đọc từ DB × số lượng, cộng phụ thu size L. Sửa giá hay đổi luật là test báo ngay.</span></div></div>
+      <div class="note"><span class="pill ask">Q2</span><div><strong>Chặn code lỗi trước khi lên máy?</strong><span>Mỗi Pull Request chạy CI. Test đỏ thì không merge được, nên không deploy lên Vercel.</span></div></div>
+      <div class="note"><span class="pill bug">B</span><div><strong>Integration test giữ các lỗi B1–B3</strong><span>Gọi API không token phải nhận 401; qty âm hoặc lớn hơn 50 phải nhận 400; gửi <code>price</code> giả thì tổng tiền không đổi.</span></div></div>
+    </div>
+  </section>
+
+  <!-- ============ ĐẶC TẢ NGẮN ============ -->
+  <section>
+    <h2>3. Danh sách use case</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mã</th><th>Use case</th><th>Tác nhân</th><th>Luật / ghi chú</th></tr></thead>
+        <tbody>
+          <tr><td class="id">UC00</td><td>Đăng nhập</td><td>Nhân viên</td><td>Thu ngân, Pha chế, Chủ quán đều kế thừa từ Nhân viên nên đều dùng được use case này.</td></tr>
+          <tr><td class="id">UC01</td><td>Xác thực đăng nhập</td><td>(hệ thống)</td><td>Kiểm tra phiên trước mỗi thao tác. Chỉ nhân viên đã đăng nhập mới tạo được đơn. <span class="tag bug">B1</span></td></tr>
+          <tr><td class="id">UC02</td><td>Thanh toán / Tạo đơn</td><td>Thu ngân</td><td><code>POST /api/orders</code>, lưu <code>orders</code> và <code>order_items</code>, trả 201. Gồm UC01, UC03, UC04, UC05.</td></tr>
+          <tr><td class="id">UC03</td><td>Chọn món, size, số lượng</td><td>Thu ngân</td><td>Trên <code>checkout.html</code>.</td></tr>
+          <tr><td class="id">UC04</td><td>Tính tổng tiền ở server</td><td>(hệ thống)</td><td>Giá lấy từ màn Sản phẩm, không nhận giá từ client. Size L +6.000đ. <span class="tag bug">B3</span><span class="tag change">Δ</span></td></tr>
+          <tr><td class="id">UC05</td><td>Kiểm tra hợp lệ đơn</td><td>(hệ thống)</td><td>Ít nhất 1 món; mỗi món 1–50 ly. <span class="tag bug">B2</span></td></tr>
+          <tr><td class="id">UC06</td><td>In hóa đơn CP-…</td><td>Thu ngân</td><td>Mở rộng UC02 sau khi tạo đơn thành công, trên <code>receipt.html</code>.</td></tr>
+          <tr><td class="id">UC07</td><td>Nhận đơn app giao hàng</td><td>GrabFood / ShopeeFood</td><td>Đơn từ app đối tác đổ vào hệ thống.</td></tr>
+          <tr><td class="id">UC08</td><td>Xem đơn tại quầy pha</td><td>Pha chế</td><td>Màn quầy pha.</td></tr>
+          <tr><td class="id">UC09</td><td>Sửa giá món</td><td>Chủ quán (admin)</td><td>Chỉ admin. Kết nối với Q1. <span class="tag ask">Q1</span></td></tr>
+          <tr><td class="id">UC10</td><td>Thêm món mới</td><td>Chủ quán (admin)</td><td>Chỉ admin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Giả định: đề nêu có một quản lý nhưng không mô tả quyền riêng, nên sơ đồ gộp quản lý vào tác nhân Chủ quán (admin). Nếu quản lý chỉ có một phần quyền admin, tách thành tác nhân riêng kế thừa từ Thu ngân.</p>
+  </section>
+</div>

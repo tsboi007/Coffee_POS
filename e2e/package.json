@@ -1,0 +1,15 @@
+{
+  "name": "coffeepos-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:a11y": "playwright test tests/a11y.spec.ts",
+    "report": "playwright show-report ../reports/e2e/html"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

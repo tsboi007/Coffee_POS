@@ -1,0 +1,23 @@
+# Hệ thống riêng cho E2E / smoke / load test - không đụng DB dev.
+# Dùng:  docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+# Frontend: http://localhost:3100   API: http://localhost:4100
+services:
+  db:
+    ports: !override
+      - "5532:5432"
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data # DB trong RAM, mỗi lần up là dữ liệu sạch
+
+  backend:
+    ports: !override
+      - "4100:4000"
+    environment:
+      CORS_ORIGIN: http://localhost:3100
+      JWT_SECRET: e2e-only-secret
+      PARTNER_API_KEY: e2e-partner-key
+      SEED_ON_START: "true"
+
+  frontend:
+    ports: !override
+      - "3100:3000"

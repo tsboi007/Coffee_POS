@@ -1,0 +1,32 @@
+# Load test - chạy tay (Actions → Performance → Run workflow) hoặc hằng tuần.
+# Không chạy mỗi PR vì tốn thời gian và kết quả trên runner dùng chung dao động.
+name: Performance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 1 * * 1' # 8h sáng thứ Hai giờ Việt Nam
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    name: 10 · Load test giờ cao điểm (k6)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+      - run: node scripts/smoke.mjs
+      - name: k6 (ngưỡng p95 và tỉ lệ lỗi trong perf/orders-load.js)
+        run: node scripts/perf.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: reports/perf-summary.json
+      - if: always()
+        run: docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v

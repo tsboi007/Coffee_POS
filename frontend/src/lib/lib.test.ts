@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+import { mockFetch } from '@/test-utils';
+import { api, ApiError } from './api';
+import {
+  dateTime,
+  MAX_QTY,
+  MIN_QTY,
+  SIZE_L_SURCHARGE,
+  SOURCE_LABEL,
+  STATUS_LABEL,
+  time,
+  unitPrice,
+  vnd,
+} from './format';
+import { clearSession, getSession, homeFor, saveSession } from './session';
+import type { Session } from './types';
+
+const session: Session = {
+  accessToken: 'tok-123',
+  user: { sub: 2, username: 'thungan1', fullName: 'Lan', role: 'CASHIER', counter: 'Quầy 1' },
+};
+
+describe('format', () => {
+  it('định dạng tiền VND có dấu chấm ngăn cách', () => {
+    expect(vnd(141_000)).toBe('141.000đ');
+    expect(vnd(0)).toBe('0đ');
+  });
+
+  it('luật giá phía client khớp backend: size L +6.000đ, 1–50 ly', () => {
+    expect(SIZE_L_SURCHARGE).toBe(6_000);
+    expect([MIN_QTY, MAX_QTY]).toEqual([1, 50]);
+    expect(unitPrice(45_000, 'L')).toBe(51_000);
+    expect(unitPrice(45_000, 'S')).toBe(45_000);
+  });
+
+  it('định dạng giờ và ngày giờ theo kiểu Việt Nam', () => {
+    const iso = new Date(2026, 10, 19, 7, 42).toISOString();
+    expect(time(iso)).toBe('07:42');
+    expect(dateTime(iso)).toMatch(/07:42/);
+    expect(dateTime(iso)).toMatch(/19\/11\/2026/);
+  });
+
+  it('có nhãn tiếng Việt cho mọi nguồn đơn và trạng thái', () => {
+    expect(Object.keys(SOURCE_LABEL)).toEqual(['COUNTER', 'GRABFOOD', 'SHOPEEFOOD']);
+    expect(STATUS_LABEL.PENDING).toBe('Chờ pha');
+  });
+});
+
+describe('session', () => {
+  it('lưu, đọc, xóa phiên đăng nhập', () => {
+    expect(getSession()).toBeNull();
+    saveSession(session);
+    expect(getSession()).toEqual(session);
+    clearSession();
+    expect(getSession()).toBeNull();
+  });
+
+  it('dữ liệu hỏng trong localStorage → coi như chưa đăng nhập', () => {
+    window.localStorage.setItem('coffeepos.session', '{hỏng');
+    expect(getSession()).toBeNull();
+  });
+
+  it('chuyển màn mặc định theo vai', () => {
+    expect(homeFor('CASHIER')).toBe('/checkout');
+    expect(homeFor('BARISTA')).toBe('/bar');
+    expect(homeFor('ADMIN')).toBe('/products');
+  });
+});
+
+describe('api client', () => {
+  it('gửi Bearer token và JSON body', async () => {
+    saveSession(session);
+    const fetch = mockFetch({ 'POST /api/orders': [201, { code: 'CP-000001' }] });
+    await expect(api('/orders', { method: 'POST', body: { a: 1 } })).resolves.toEqual({ code: 'CP-000001' });
+    const [, init] = fetch.mock.calls[0];
+    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok-123');
+    expect(init?.body).toBe('{"a":1}');
+  });
+
+  it('không gửi Authorization khi chưa đăng nhập', async () => {
+    const fetch = mockFetch({ 'GET /api/health': [200, { status: 'ok' }] });
+    await api('/health');
+    expect((fetch.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
+  it('401 → xóa phiên và chuyển về /login', async () => {
+    saveSession(session);
+    const location = { href: '/checkout' };
+    vi.stubGlobal('location', location);
+    mockFetch({ 'GET /api/orders': [401, { message: 'Bạn cần đăng nhập' }] });
+    await expect(api('/orders')).rejects.toBeInstanceOf(ApiError);
+    expect(getSession()).toBeNull();
+    expect(location.href).toBe('/login');
+  });
+
+  it('401 với noRedirect → ném lỗi kèm thông báo server, không chuyển trang', async () => {
+    mockFetch({ 'POST /api/auth/login': [401, { message: 'Sai tên đăng nhập hoặc mật khẩu' }] });
+    await expect(api('/auth/login', { method: 'POST', body: {}, noRedirect: true })).rejects.toThrow(
+      'Sai tên đăng nhập hoặc mật khẩu',
+    );
+  });
+
+  it('gộp mảng thông báo lỗi validate của NestJS', async () => {
+    mockFetch({ 'POST /api/orders': [400, { message: ['Lỗi A', 'Lỗi B'] }] });
+    await expect(api('/orders', { method: 'POST', body: {} })).rejects.toMatchObject({ message: 'Lỗi A. Lỗi B', status: 400 });
+  });
+
+  it('body lỗi không phải JSON → thông báo theo mã HTTP', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Bad gateway', { status: 502 })));
+    await expect(api('/x')).rejects.toThrow('Lỗi 502');
+  });
+});

@@ -1,0 +1,96 @@
+// CoffeePOS - PostgreSQL schema
+// Tiền lưu bằng số nguyên VND (không dùng số thực).
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+  BARISTA
+}
+
+enum Size {
+  S
+  M
+  L
+}
+
+enum OrderSource {
+  COUNTER
+  GRABFOOD
+  SHOPEEFOOD
+}
+
+enum OrderStatus {
+  PENDING   // Chờ pha
+  PREPARING // Đang pha
+  READY     // Đã xong
+  SERVED    // Đã giao
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name")
+  role         Role
+  counter      String?  // Quầy 1, Quầy 2 (thu ngân)
+  createdAt    DateTime @default(now()) @map("created_at")
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Product {
+  id        Int         @id @default(autoincrement())
+  name      String
+  category  String
+  price     Int         // Giá gốc size S/M, đơn vị đồng
+  hasSizeL  Boolean     @default(true) @map("has_size_l")
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  items     OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id         Int         @id @default(autoincrement())
+  code       String      @unique // CP-000123 / GRAB-xxx / SPF-xxx
+  source     OrderSource @default(COUNTER)
+  status     OrderStatus @default(PENDING)
+  total      Int
+  counter    String?
+  cashierId  Int?        @map("cashier_id")
+  cashier    User?       @relation(fields: [cashierId], references: [id])
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  items      OrderItem[]
+
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     Int     @map("order_id")
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   Int     @map("product_id")
+  product     Product @relation(fields: [productId], references: [id])
+  productName String  @map("product_name") // chụp lại tên lúc bán
+  size        Size
+  qty         Int
+  unitPrice   Int     @map("unit_price")   // chụp lại giá lúc bán
+  lineTotal   Int     @map("line_total")
+
+  @@map("order_items")
+}

@@ -1,0 +1,29 @@
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { setupSwagger } from './swagger';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  configureApp(app);
+  setupSwagger(app);
+  const port = Number(process.env.PORT ?? 4000);
+  await app.listen(port, '0.0.0.0');
+  console.log(`CoffeePOS API listening on :${port}`);
+}
+
+export function configureApp(app: import('@nestjs/common').INestApplication) {
+  app.setGlobalPrefix('api');
+  app.enableCors({ origin: process.env.CORS_ORIGIN?.split(',') ?? true });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      // whitelist: bỏ mọi field lạ (vd. "price" do trình duyệt gửi lên) - chặn lỗi B3
+      whitelist: true,
+      transform: true,
+    }),
+  );
+}
+
+if (require.main === module) {
+  void bootstrap();
+}

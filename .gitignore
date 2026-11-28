@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+
+# next.js / build
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# Claude Code — cấu hình cá nhân
+.claude/settings.local.json
+CLAUDE.local.md
+
+# misc
+.DS_Store
+*.log
+.vercel
+
+# backend build
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# test reports & artifacts (TEST_REPORT.md vẫn commit để theo dõi)
+reports/*
+!reports/TEST_REPORT.md
+test-results/
+playwright-report/

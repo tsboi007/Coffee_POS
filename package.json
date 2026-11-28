@@ -1,0 +1,20 @@
+{
+  "name": "coffeepos",
+  "private": true,
+  "description": "CoffeePOS monorepo - lệnh chạy kiểm thử tổng hợp",
+  "scripts": {
+    "up": "docker compose up -d --build",
+    "down": "docker compose down",
+    "e2e:up": "docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait",
+    "e2e:down": "docker compose -p coffeepos-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "test:backend": "npm --prefix backend run test:cov",
+    "test:frontend": "npm --prefix frontend run test:cov",
+    "test:regression": "npm --prefix backend run test:regression",
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:e2e": "npm --prefix e2e test",
+    "test:perf": "node scripts/perf.mjs",
+    "test:all": "node scripts/run-all.mjs",
+    "test:quick": "node scripts/run-all.mjs --no-e2e"
+  }
+}

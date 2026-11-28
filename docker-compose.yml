@@ -1,0 +1,52 @@
+# CoffeePOS - chạy toàn bộ: docker compose up -d --build
+# Frontend: http://localhost:3000   API: http://localhost:4000/api/health
+name: coffeepos
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coffeepos}
+      POSTGRES_USER: ${POSTGRES_USER:-coffeepos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coffeepos}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-coffeepos}:${POSTGRES_PASSWORD:-coffeepos}@db:5432/${POSTGRES_DB:-coffeepos}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      PARTNER_API_KEY: ${PARTNER_API_KEY:-dev-partner-key}
+      CORS_ORIGIN: http://localhost:3000
+      SEED_ON_START: ${SEED_ON_START:-true}
+      PORT: 4000
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:4000
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
