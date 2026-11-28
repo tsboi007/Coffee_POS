@@ -1,0 +1,28 @@
+# Render Blueprint - CoffeePOS backend (NestJS + Prisma).
+# Database: PostgreSQL on Neon; paste its DIRECT connection string as DATABASE_URL in the Render dashboard.
+# Frontend is deployed separately on Vercel (BACKEND_URL points to this service).
+services:
+  - type: web
+    name: coffee-pos-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PARTNER_API_KEY
+        generateValue: true
+      - key: PORT
+        value: '4000'
+      - key: SEED_ON_START
+        value: 'true'
