@@ -11,7 +11,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // vietqr.app renders the dynamic VietQR for bank-transfer payments (SePay docs).
+  "img-src 'self' data: blob: https://vietqr.app",
   "font-src 'self' data:",
   `connect-src 'self'${isDev ? ' ws:' : ''}`,
   "object-src 'none'",

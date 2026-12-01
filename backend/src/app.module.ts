@@ -11,6 +11,7 @@ import { RolesGuard } from './auth/roles.guard';
 import { HealthController } from './health/health.controller';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { OrdersModule } from './orders/orders.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 
@@ -30,6 +31,7 @@ import { ProductsModule } from './products/products.module';
     ProductsModule,
     OrdersModule,
     IntegrationsModule,
+    PaymentsModule,
   ],
   controllers: [HealthController],
   providers: [

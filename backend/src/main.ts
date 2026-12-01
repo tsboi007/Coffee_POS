@@ -5,7 +5,8 @@ import { AppModule } from './app.module';
 import { setupSwagger } from './swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: SePay webhook signatures are computed over the exact request bytes.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   configureApp(app);
   setupSwagger(app);
   const port = Number(process.env.PORT ?? 4000);

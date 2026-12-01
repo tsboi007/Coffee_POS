@@ -37,6 +37,10 @@ Giá trị thật chỉ nằm trên dashboard của từng dịch vụ, không c
 | `PARTNER_API_KEY` | Render tự sinh | header `x-partner-key` cho đối tác giao hàng |
 | `PORT` | `4000` | |
 | `SEED_ON_START` | `true` | seed idempotent (upsert), chạy lại không tạo trùng |
+| `SEPAY_WEBHOOK_SECRET` | Secret Key của webhook SePay (chế độ HMAC-SHA256) | nhập tay. Thiếu thì webhook trả 503 |
+| `SEPAY_BANK` | `Vietcombank` | ngân hàng nhận chuyển khoản, dùng để tạo VietQR |
+| `SEPAY_ACCOUNT_NUMBER` | số tài khoản nhận tiền | nhập tay. **Không commit** (repo công khai). Thiếu thì màn hoá đơn báo chưa cấu hình |
+| `SEPAY_ACCOUNT_NAME` | tên chủ tài khoản, không dấu | hiển thị dưới mã QR |
 
 **Vercel (`coffee-pos`)**
 
@@ -44,6 +48,31 @@ Giá trị thật chỉ nằm trên dashboard của từng dịch vụ, không c
 |---|---|---|
 | `BACKEND_URL` | `https://coffee-pos-api-j1bs.onrender.com` | đặt cho Production và Preview. Chốt lúc **build**: đổi xong phải redeploy |
 | `DATABASE_URL`, `PG*`, `POSTGRES_*` | do tích hợp Neon tự thêm | frontend không dùng, để nguyên |
+
+## Thanh toán chuyển khoản (SePay)
+
+Luồng: hoá đơn hiện VietQR (số tiền + nội dung `CP000123`) → khách chuyển khoản → SePay gọi `POST /api/webhooks/sepay` → backend kiểm tra chữ ký HMAC, khớp đơn theo mã, cộng `paidAmount` → màn hoá đơn (kiểm tra mỗi 3 giây) chuyển sang **Đã thanh toán**. Lệch tiền → **Chuyển khoản thiếu/dư**, chủ quán xử lý ở menu **Giao dịch**.
+
+Cấu hình một lần trên https://my.sepay.vn:
+
+1. **Liên kết tài khoản ngân hàng** nhận tiền.
+2. Công ty → Cấu hình chung → **Cấu trúc mã thanh toán**: tiền tố `CP`, hậu tố 6 chữ số. (Không bắt buộc: backend vẫn tự tìm `CP` + 6 số trong nội dung.)
+3. Webhooks → **Thêm webhook**:
+   - URL: `https://coffeepos-vn.vercel.app/api/webhooks/sepay`
+   - Loại giao dịch: **Tiền vào** · Định dạng: **JSON** · Bật **Tự động gửi lại khi server trả lỗi**
+   - Bảo mật: **HMAC-SHA256** → copy **Secret Key** (chỉ hiện một lần) vào `SEPAY_WEBHOOK_SECRET` trên Render.
+4. Bấm **Gửi thử** trên trang webhook: log SePay phải ghi nhận `200 {"success": true}`, menu Giao dịch hiện một dòng "Không khớp đơn".
+
+Hành vi webhook:
+
+| Trường hợp | Phản hồi | Kết quả |
+|---|---|---|
+| Thiếu/sai chữ ký, lệch giờ > 5 phút | `401` | không lưu gì |
+| Chưa đặt `SEPAY_WEBHOOK_SECRET` | `503` | SePay tự gửi lại |
+| Giao dịch hợp lệ (kể cả không khớp đơn, tiền ra) | `200 {"success": true}` | lưu vào `sepay_transactions` |
+| SePay gửi lại cùng `id` | `200 {"success": true}` | bỏ qua, không cộng tiền lần hai |
+
+> Render free ngủ sau 15 phút: lần gọi đầu có thể quá 30 giây và SePay ghi nhận lỗi, rồi **tự gửi lại sau 1 phút** (cần bật tuỳ chọn ở bước 3). Hoá đơn cập nhật trễ tương ứng.
 
 ## Quy trình deploy
 

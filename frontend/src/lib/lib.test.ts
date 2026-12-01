@@ -3,8 +3,11 @@ import { mockFetch } from '@/test-utils';
 import { api, ApiError } from './api';
 import {
   dateTime,
+  MATCH_RESULT_LABEL,
   MAX_QTY,
   MIN_QTY,
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_STATUS_LABEL,
   SIZE_L_SURCHARGE,
   SOURCE_LABEL,
   STATUS_LABEL,
@@ -12,8 +15,9 @@ import {
   unitPrice,
   vnd,
 } from './format';
+import { needsReview } from './payments';
 import { clearSession, getSession, homeFor, saveSession } from './session';
-import type { Session } from './types';
+import type { SepayTransaction, Session } from './types';
 
 const session: Session = {
   user: { sub: 2, username: 'thungan1', fullName: 'Lan', role: 'CASHIER', counter: 'Quầy 1' },
@@ -113,5 +117,37 @@ describe('api client', () => {
   it('body lỗi không phải JSON → thông báo theo mã HTTP', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Bad gateway', { status: 502 })));
     await expect(api('/x')).rejects.toThrow('Lỗi 502');
+  });
+});
+
+describe('payments', () => {
+  const tx = (over: Partial<SepayTransaction>): SepayTransaction => ({
+    id: 1,
+    gateway: 'Vietcombank',
+    transactionDate: '2026-11-30T03:00:00.000Z',
+    accountNumber: '0000000000',
+    code: null,
+    content: 'x',
+    transferType: 'in',
+    transferAmount: 45_000,
+    referenceCode: '',
+    matchResult: 'MATCHED',
+    receivedAt: '2026-11-30T03:00:00.000Z',
+    order: { code: 'CP-000001', total: 45_000, paidAmount: 45_000, paymentStatus: 'PAID' },
+    ...over,
+  });
+
+  it('cần kiểm tra: tiền vào không khớp đơn, hoặc đơn bị thiếu/dư', () => {
+    expect(needsReview(tx({}))).toBe(false);
+    expect(needsReview(tx({ matchResult: 'NO_ORDER', order: null }))).toBe(true);
+    expect(needsReview(tx({ order: { code: 'CP-000001', total: 45_000, paidAmount: 40_000, paymentStatus: 'UNDERPAID' } }))).toBe(true);
+    expect(needsReview(tx({ order: { code: 'CP-000001', total: 45_000, paidAmount: 50_000, paymentStatus: 'OVERPAID' } }))).toBe(true);
+    expect(needsReview(tx({ transferType: 'out', matchResult: 'OUTGOING', order: null }))).toBe(false);
+  });
+
+  it('có nhãn tiếng Việt cho trạng thái thanh toán', () => {
+    expect(PAYMENT_STATUS_LABEL.UNDERPAID).toBe('Chuyển khoản thiếu');
+    expect(PAYMENT_METHOD_LABEL.BANK_TRANSFER).toBe('Chuyển khoản');
+    expect(MATCH_RESULT_LABEL.NO_ORDER).toBe('Không khớp đơn');
   });
 });

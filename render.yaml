@@ -26,3 +26,12 @@ services:
         value: '4000'
       - key: SEED_ON_START
         value: 'true'
+      # SePay - set in the Render dashboard (not committed: the repo is public).
+      - key: SEPAY_WEBHOOK_SECRET
+        sync: false
+      - key: SEPAY_BANK
+        sync: false
+      - key: SEPAY_ACCOUNT_NUMBER
+        sync: false
+      - key: SEPAY_ACCOUNT_NAME
+        sync: false

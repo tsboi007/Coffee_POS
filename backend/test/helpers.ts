@@ -27,7 +27,7 @@ export interface TestContext {
 /** Dựng NestJS app thật nối PostgreSQL test, nạp dữ liệu cố định, đăng nhập sẵn 3 vai. */
 export async function createTestContext(): Promise<TestContext> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication({ rawBody: true });
   configureApp(app);
   await app.init();
   const prisma = app.get(PrismaService);
@@ -52,7 +52,7 @@ export async function createTestContext(): Promise<TestContext> {
 
 export async function resetDatabase(prisma: PrismaService) {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE order_items, orders, products, users RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE sepay_transactions, order_items, orders, products, users RESTART IDENTITY CASCADE',
   );
   const hash = await bcrypt.hash(PASSWORD, 4);
   await prisma.user.createMany({

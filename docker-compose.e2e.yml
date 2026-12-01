@@ -16,6 +16,11 @@ services:
       CORS_ORIGIN: http://localhost:3100
       JWT_SECRET: e2e-only-jwt-secret-0123456789abcdef
       LOGIN_RATE_LIMIT: "1000" # many UI logins per user during E2E
+      # Fake SePay config: E2E signs its own webhooks; account is a dummy number.
+      SEPAY_WEBHOOK_SECRET: e2e-sepay-webhook-secret
+      SEPAY_BANK: Vietcombank
+      SEPAY_ACCOUNT_NUMBER: "0000000000"
+      SEPAY_ACCOUNT_NAME: COFFEEPOS E2E
       PARTNER_API_KEY: e2e-partner-key
       SEED_ON_START: "true"
 

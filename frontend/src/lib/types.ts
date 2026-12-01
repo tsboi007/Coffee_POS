@@ -38,6 +38,10 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export type PaymentStatus = 'UNPAID' | 'PAID' | 'UNDERPAID' | 'OVERPAID';
+export type PaymentMethod = 'CASH' | 'BANK_TRANSFER';
+export type SepayMatchResult = 'MATCHED' | 'NO_ORDER' | 'OUTGOING';
+
 export interface Order {
   id: number;
   code: string;
@@ -48,4 +52,34 @@ export interface Order {
   createdAt: string;
   items: OrderItem[];
   cashier?: { fullName: string } | null;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod | null;
+  paidAmount: number;
+  paidAt: string | null;
+}
+
+/** GET /payments/qr/:code - VietQR for the amount still owed. */
+export interface PaymentQr {
+  orderCode: string;
+  amount: number;
+  content: string;
+  bank: string;
+  accountNumber: string;
+  accountName: string;
+  qrUrl: string | null;
+}
+
+export interface SepayTransaction {
+  id: number;
+  gateway: string;
+  transactionDate: string;
+  accountNumber: string;
+  code: string | null;
+  content: string;
+  transferType: 'in' | 'out';
+  transferAmount: number;
+  referenceCode: string;
+  matchResult: SepayMatchResult;
+  receivedAt: string;
+  order: { code: string; total: number; paidAmount: number; paymentStatus: PaymentStatus } | null;
 }
