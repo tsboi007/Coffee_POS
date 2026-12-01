@@ -9,19 +9,19 @@ Kết quả chạy gần nhất: [reports/TEST_REPORT.md](reports/TEST_REPORT.md
 
 Ký hiệu: ✅ đạt · ⚠️ đạt có ghi chú / rủi ro còn mở · ❌ chưa đạt · ➖ cố ý không làm riêng (đã phủ ở hạng mục khác)
 
-## Kết quả chạy gần nhất (28/11/2026, `npm run test:all`)
+## Kết quả chạy gần nhất (01/12/2026, `npm run test:all` + chạy lại E2E)
 
 | Bộ test | Pass / Tổng | Ghi chú |
 |---|---|---|
 | Static (ESLint + tsc, BE + FE) | 4/4 bước | 0 lỗi, 0 cảnh báo |
-| Backend Jest (unit + integration trên PostgreSQL test) | 143/143 | 0 `todo`: 3 lỗ hổng bảo mật đã sửa và có test |
-| Frontend Vitest (unit + component) | 41/41 | |
+| Backend Jest (unit + integration trên PostgreSQL test) | 186/186 | gồm 43 test thanh toán SePay (chữ ký HMAC, khớp đơn, thiếu/dư, gửi trùng, đồng thời) |
+| Frontend Vitest (unit + component) | 52/52 | gồm khung thanh toán QR (`PaymentPanel`) |
 | Smoke | 7/7 | |
-| E2E + Accessibility (Playwright + axe) | 14/14 | flaky: 0 |
-| Load test k6 (20 người dùng đồng thời) | đạt mọi ngưỡng | lỗi 0% trên 1.157 request, tạo đơn p95 44 ms |
+| E2E + Accessibility (Playwright + axe) | 18/18 | gồm 4 test thanh toán: webhook ký HMAC đi qua Next.js → hoá đơn tự cập nhật |
+| Load test k6 (20 người dùng đồng thời) | đạt mọi ngưỡng | lỗi 0% trên 1.135 request |
 | npm audit (production) | không có critical | còn mức high → cần nâng major Prisma 7 / Next 16 |
 
-Coverage: Backend 98.0% statements / 97.5% branches. Frontend 47.5% tính trên toàn bộ file; các thư mục có đặt ngưỡng (`lib`, `components`, `login`, `checkout`) đều đạt ngưỡng. Màn Quầy pha, Sản phẩm, Hóa đơn được phủ bằng E2E.
+Coverage: Backend 98.3% statements / 93.0% branches. Frontend 47.5% tính trên toàn bộ file; các thư mục có đặt ngưỡng (`lib`, `components`, `login`, `checkout`) đều đạt ngưỡng. Màn Quầy pha, Sản phẩm, Hóa đơn được phủ bằng E2E.
 
 ## Tổng quan
 

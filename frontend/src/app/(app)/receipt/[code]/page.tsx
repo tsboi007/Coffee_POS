@@ -3,16 +3,23 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { PaymentPanel } from '@/components/PaymentPanel';
 import { Alert, Button } from '@/components/ui';
 import { api } from '@/lib/api';
 import { dateTime, vnd } from '@/lib/format';
-import type { Order } from '@/lib/types';
+import { getSession } from '@/lib/session';
+import type { Order, Role } from '@/lib/types';
 
 /** 03 · Hóa đơn (UC06) - mọi số tiền lấy từ phản hồi server */
 export default function ReceiptPage() {
   const { code } = useParams<{ code: string }>();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState('');
+  const [role, setRole] = useState<Role | null>(null);
+
+  useEffect(() => {
+    setRole(getSession()?.user.role ?? null);
+  }, []);
 
   useEffect(() => {
     api<Order>(`/orders/${encodeURIComponent(code)}`).then(setOrder).catch((e) => setError(e.message));
@@ -59,9 +66,13 @@ export default function ReceiptPage() {
           <div className="mt-3 flex justify-between text-base font-bold">
             <span>TỔNG CỘNG</span><span>{vnd(order.total)}</span>
           </div>
+          {order.paymentStatus === 'PAID' && (
+            <p className="mt-1 text-right text-xs">ĐÃ THANH TOÁN{order.paymentMethod === 'BANK_TRANSFER' ? ' · CHUYỂN KHOẢN' : order.paymentMethod === 'CASH' ? ' · TIỀN MẶT' : ''}</p>
+          )}
           <p className="mt-6 text-center">Cảm ơn quý khách!</p>
         </article>
-        <div className="flex w-56 flex-col gap-3 print:hidden">
+        <div className="flex w-full max-w-[320px] flex-col gap-3 print:hidden">
+          <PaymentPanel order={order} role={role} onOrderChange={setOrder} />
           <Button variant="primary" className="py-3" onClick={() => window.print()}>In hóa đơn</Button>
           <Link href="/checkout" className="rounded-md border border-line bg-surface px-4 py-2 text-center text-sm font-semibold hover:bg-bg">
             Đơn mới

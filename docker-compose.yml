@@ -33,6 +33,12 @@ services:
       CORS_ORIGIN: http://localhost:3000
       SEED_ON_START: ${SEED_ON_START:-true}
       PORT: 4000
+      # SePay: secret from the webhook wizard (HMAC-SHA256) + receiving account for VietQR.
+      # Real values go in the root .env (git-ignored), never in this file.
+      SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
+      SEPAY_BANK: ${SEPAY_BANK:-}
+      SEPAY_ACCOUNT_NUMBER: ${SEPAY_ACCOUNT_NUMBER:-}
+      SEPAY_ACCOUNT_NAME: ${SEPAY_ACCOUNT_NAME:-}
     ports:
       - "4000:4000"
 

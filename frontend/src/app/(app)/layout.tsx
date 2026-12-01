@@ -12,6 +12,7 @@ const NAV: { href: string; label: string; roles: Role[] }[] = [
   { href: '/checkout', label: 'Bán hàng', roles: ['CASHIER', 'ADMIN'] },
   { href: '/bar', label: 'Quầy pha', roles: ['BARISTA', 'ADMIN'] },
   { href: '/products', label: 'Sản phẩm', roles: ['ADMIN'] },
+  { href: '/payments', label: 'Giao dịch', roles: ['ADMIN'] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Chủ quán', CASHIER: 'Thu ngân', BARISTA: 'Pha chế' };

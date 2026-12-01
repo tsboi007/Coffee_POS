@@ -36,6 +36,24 @@ enum OrderStatus {
   SERVED    // Đã giao
 }
 
+enum PaymentStatus {
+  UNPAID    // Chưa thanh toán
+  PAID      // Đã thanh toán đủ
+  UNDERPAID // Chuyển khoản thiếu - cần kiểm tra
+  OVERPAID  // Chuyển khoản dư - cần kiểm tra
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+}
+
+enum SepayMatchResult {
+  MATCHED         // Khớp đơn, cập nhật thanh toán
+  NO_ORDER        // Không tìm thấy đơn theo mã trong nội dung
+  OUTGOING        // Giao dịch tiền ra - chỉ lưu, không xử lý
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   username     String   @unique
@@ -76,8 +94,37 @@ model Order {
   updatedAt  DateTime    @updatedAt @map("updated_at")
   items      OrderItem[]
 
+  paymentStatus     PaymentStatus      @default(UNPAID) @map("payment_status")
+  paymentMethod     PaymentMethod?     @map("payment_method")
+  paidAmount        Int                @default(0) @map("paid_amount") // tổng tiền đã nhận (VND)
+  paidAt            DateTime?          @map("paid_at")
+  sepayTransactions SepayTransaction[]
+
   @@index([status, createdAt])
   @@map("orders")
+}
+
+/// Giao dịch SePay báo về qua webhook. Khoá chính = id của SePay để chống xử lý trùng khi gửi lại.
+model SepayTransaction {
+  id              Int              @id // id giao dịch SePay (không tự tăng)
+  gateway         String
+  transactionDate DateTime         @map("transaction_date")
+  accountNumber   String           @map("account_number")
+  code            String?          // mã thanh toán SePay tách từ nội dung
+  content         String
+  transferType    String           @map("transfer_type") // in | out
+  transferAmount  Int              @map("transfer_amount")
+  referenceCode   String           @default("") @map("reference_code")
+  description     String           @default("")
+  matchResult     SepayMatchResult @map("match_result")
+  orderId         Int?             @map("order_id")
+  order           Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  rawPayload      Json             @map("raw_payload")
+  receivedAt      DateTime         @default(now()) @map("received_at")
+
+  @@index([receivedAt])
+  @@index([orderId])
+  @@map("sepay_transactions")
 }
 
 model OrderItem {

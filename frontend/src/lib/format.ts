@@ -1,4 +1,4 @@
-import type { OrderSource, OrderStatus, Size } from './types';
+import type { OrderSource, OrderStatus, PaymentMethod, PaymentStatus, SepayMatchResult, Size } from './types';
 
 /** Phải khớp với backend/src/pricing/pricing.ts. Chỉ dùng để xem trước; tổng thật do server tính. */
 export const SIZE_L_SURCHARGE = 6_000;
@@ -25,6 +25,24 @@ export const SOURCE_LABEL: Record<OrderSource, string> = {
   COUNTER: 'Quầy',
   GRABFOOD: 'GrabFood',
   SHOPEEFOOD: 'ShopeeFood',
+};
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  UNPAID: 'Chờ thanh toán',
+  PAID: 'Đã thanh toán',
+  UNDERPAID: 'Chuyển khoản thiếu',
+  OVERPAID: 'Chuyển khoản dư',
+};
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  CASH: 'Tiền mặt',
+  BANK_TRANSFER: 'Chuyển khoản',
+};
+
+export const MATCH_RESULT_LABEL: Record<SepayMatchResult, string> = {
+  MATCHED: 'Khớp đơn',
+  NO_ORDER: 'Không khớp đơn',
+  OUTGOING: 'Tiền ra',
 };
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
