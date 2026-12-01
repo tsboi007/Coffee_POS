@@ -15,7 +15,7 @@ const products: Product[] = [
 ];
 
 function setup(extra: Record<string, [number, unknown]> = {}) {
-  saveSession({ accessToken: 't', user: { sub: 2, username: 'thungan1', fullName: 'Lan', role: 'CASHIER', counter: 'Quầy 1' } });
+  saveSession({ user: { sub: 2, username: 'thungan1', fullName: 'Lan', role: 'CASHIER', counter: 'Quầy 1' } });
   const fetch = mockFetch({ 'GET /api/products': [200, products], ...extra });
   render(<CheckoutPage />);
   return fetch;

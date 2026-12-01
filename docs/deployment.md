@@ -9,6 +9,8 @@ Trình duyệt ──► Vercel (Next.js)  ──/api/* rewrite──►  Render
 
 Trình duyệt chỉ gọi domain Vercel. Next.js chuyển `/api/*` sang backend (cấu hình trong `frontend/next.config.ts`), nên không cần CORS.
 
+Đăng nhập: API đặt JWT vào cookie `coffeepos_token` (`httpOnly`, `SameSite=Strict`, `Secure` ở production, `Path=/api`). Vì trình duyệt chỉ thấy domain Vercel, cookie là cookie cùng origin. API client (Swagger, đối tác) vẫn dùng header `Authorization: Bearer`.
+
 ## Môi trường
 
 | Thành phần | Dịch vụ | Tên | URL |
@@ -30,7 +32,8 @@ Giá trị thật chỉ nằm trên dashboard của từng dịch vụ, không c
 | Biến | Giá trị | Ghi chú |
 |---|---|---|
 | `DATABASE_URL` | chuỗi **direct** (không pooled) của Neon, có `?sslmode=require` | nhập tay. Lấy từ Vercel → Storage → `coffee-pos-db`, biến `DATABASE_URL_UNPOOLED` |
-| `JWT_SECRET` | Render tự sinh | đổi giá trị sẽ đăng xuất mọi người |
+| `JWT_SECRET` | Render tự sinh | **bắt buộc, ≥ 32 ký tự** khi `NODE_ENV=production`, thiếu thì app không khởi động. Đổi giá trị sẽ đăng xuất mọi người |
+| `LOGIN_RATE_LIMIT` | (không đặt) | số lần đăng nhập tối đa mỗi phút cho một tên đăng nhập, mặc định 5. Chỉ tăng cho môi trường test |
 | `PARTNER_API_KEY` | Render tự sinh | header `x-partner-key` cho đối tác giao hàng |
 | `PORT` | `4000` | |
 | `SEED_ON_START` | `true` | seed idempotent (upsert), chạy lại không tạo trùng |

@@ -14,14 +14,14 @@ Ký hiệu: ✅ đạt · ⚠️ đạt có ghi chú / rủi ro còn mở · ❌
 | Bộ test | Pass / Tổng | Ghi chú |
 |---|---|---|
 | Static (ESLint + tsc, BE + FE) | 4/4 bước | 0 lỗi, 0 cảnh báo |
-| Backend Jest (unit + integration trên PostgreSQL test) | 128/128 | + 3 `todo` = lỗ hổng bảo mật đã biết |
-| Frontend Vitest (unit + component) | 40/40 | |
+| Backend Jest (unit + integration trên PostgreSQL test) | 143/143 | 0 `todo`: 3 lỗ hổng bảo mật đã sửa và có test |
+| Frontend Vitest (unit + component) | 41/41 | |
 | Smoke | 7/7 | |
 | E2E + Accessibility (Playwright + axe) | 14/14 | flaky: 0 |
-| Load test k6 (20 người dùng đồng thời) | đạt mọi ngưỡng | lỗi 0%, tạo đơn p95 121 ms, xem món p95 47 ms |
+| Load test k6 (20 người dùng đồng thời) | đạt mọi ngưỡng | lỗi 0% trên 1.157 request, tạo đơn p95 44 ms |
 | npm audit (production) | không có critical | còn mức high → cần nâng major Prisma 7 / Next 16 |
 
-Coverage: Backend 97.6% statements / 96.6% branches. Frontend 46.7% tính trên toàn bộ file; các thư mục có đặt ngưỡng (`lib`, `components`, `login`, `checkout`) đều đạt ngưỡng. Màn Quầy pha, Sản phẩm, Hóa đơn được phủ bằng E2E.
+Coverage: Backend 98.0% statements / 97.5% branches. Frontend 47.5% tính trên toàn bộ file; các thư mục có đặt ngưỡng (`lib`, `components`, `login`, `checkout`) đều đạt ngưỡng. Màn Quầy pha, Sản phẩm, Hóa đơn được phủ bằng E2E.
 
 ## Tổng quan
 
@@ -105,11 +105,15 @@ Một bộ test duy nhất chạy NestJS app thật + PostgreSQL test, kiểm c�
 - [x] Lỗi không lộ stack trace
 - [x] `npm audit` production deps: **chặn mức critical** trong CI
 
-Rủi ro còn mở (ghi bằng `it.todo` trong test và theo dõi tại đây):
-- [ ] Chưa giới hạn số lần đăng nhập sai (brute-force) → đề xuất `@nestjs/throttler`
-- [ ] Chưa có security headers (CSP, X-Frame-Options, HSTS) → đề xuất `helmet`
-- [ ] `JWT_SECRET` có giá trị mặc định khi thiếu biến môi trường → nên bắt buộc ở production
-- [ ] JWT lưu trong `localStorage` (rủi ro nếu có XSS) → cân nhắc cookie `httpOnly`
+Rủi ro bảo mật đã xử lý (có test trong `test/security/security.e2e-spec.ts` và `src/auth/auth-security.spec.ts`):
+- [x] Giới hạn đăng nhập: 5 lần/phút cho mỗi tên đăng nhập (`@nestjs/throttler`), quá giới hạn → 429
+- [x] Security headers: `helmet` ở API; CSP, X-Frame-Options, nosniff, Referrer-Policy ở `frontend/next.config.ts`
+- [x] `JWT_SECRET` bắt buộc ≥ 32 ký tự khi `NODE_ENV=production`, thiếu thì app không khởi động
+- [x] JWT chuyển sang cookie `httpOnly` + `SameSite=Strict`; localStorage chỉ còn thông tin hiển thị; có `POST /api/auth/logout`
+
+Rủi ro còn mở:
+- [ ] CSP frontend còn `'unsafe-inline'` cho script (yêu cầu của Next.js khi không dùng nonce)
+- [ ] npm audit mức high: cần nâng Prisma 7 và Next 16
 - [ ] `npm audit` mức **high** ở production deps, cần nâng phiên bản major:
   - `prisma` 6 → 7 (qua `deepmerge-ts`; CLI dùng khi chạy migration)
   - `next` 15 → 16 (qua `postcss` dùng lúc build)

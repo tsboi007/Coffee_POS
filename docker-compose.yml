@@ -28,7 +28,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-coffeepos}:${POSTGRES_PASSWORD:-coffeepos}@db:5432/${POSTGRES_DB:-coffeepos}?schema=public
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:-local-docker-only-jwt-secret-0123456789}
       PARTNER_API_KEY: ${PARTNER_API_KEY:-dev-partner-key}
       CORS_ORIGIN: http://localhost:3000
       SEED_ON_START: ${SEED_ON_START:-true}

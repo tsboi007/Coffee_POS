@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { AUTH_COOKIE, readCookie } from './auth-cookie';
 import { AuthUser, IS_PUBLIC_KEY } from './decorators';
 
 @Injectable()
@@ -18,8 +19,10 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const req = ctx.switchToHttp().getRequest();
-    const [type, token] = (req.headers.authorization ?? '').split(' ');
-    if (type !== 'Bearer' || !token) {
+    // Web app: httpOnly cookie. API clients (Swagger, partners, tests): Bearer header.
+    const [type, bearer] = (req.headers.authorization ?? '').split(' ');
+    const token = type === 'Bearer' && bearer ? bearer : readCookie(req.headers.cookie, AUTH_COOKIE);
+    if (!token) {
       throw new UnauthorizedException('Bạn cần đăng nhập');
     }
     try {
